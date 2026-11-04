@@ -1,4 +1,9 @@
-export type SearchOption = { id: string; name: string; detail?: string };
+export type SearchOption = {
+  id: string;
+  name: string;
+  detail?: string;
+  aliases?: string[];
+};
 export function normalizeSearch(value: string) {
   return value
     .normalize("NFD")
@@ -11,7 +16,13 @@ export function searchOptions(options: SearchOption[], query: string) {
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   return options
     .filter((option) => {
-      const text = normalizeSearch(option.name + " " + (option.detail ?? ""));
+      const text = normalizeSearch(
+        option.name +
+          " " +
+          (option.detail ?? "") +
+          " " +
+          (option.aliases ?? []).join(" "),
+      );
       return words.every((word) => text.includes(word));
     })
     .sort((a, b) => {

@@ -1279,3 +1279,7 @@ body:has([role="dialog"]) .toast { display:none; }
   .recorded-item .set-row.weighted { gap:5px; grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 36px; }
   .recorded-item .set-row .button-icon { width:36px; min-width:36px; padding:8px; }
 }
+
+.catalog-add { display:grid; gap:10px; margin:18px 0; padding:14px; border:1px solid var(--border); border-radius:12px; background:#f1f6f3; }
+.catalog-add .button { width:100%; }
+@media(max-width:600px) { .page-heading:has(.button:not(.button-icon)) { align-items:flex-start; flex-wrap:wrap; } }

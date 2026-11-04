@@ -35,10 +35,12 @@ export function SearchPicker({
   const selected = options.find((option) => option.id === value);
   const matches = searchOptions(options, query);
   const shown = matches.slice(0, 6);
-  const exact = options.some(
-    (option) =>
-      normalizeSearch(option.name).replace(/[\s-]/g, "") ===
-      normalizeSearch(query).replace(/[\s-]/g, ""),
+  const exact = options.some((option) =>
+    [option.name, ...(option.aliases ?? [])].some(
+      (name) =>
+        normalizeSearch(name).replace(/[^\p{L}\p{N}]/gu, "") ===
+        normalizeSearch(query).replace(/[^\p{L}\p{N}]/gu, ""),
+    ),
   );
   function choose(option: SearchOption) {
     onSelect(option.id);

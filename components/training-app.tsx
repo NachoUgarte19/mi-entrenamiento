@@ -1,6 +1,9 @@
 "use client";
 import { normalizeSearch } from "@/lib/exercise-search";
 import { SearchPicker } from "./search-picker";
+import { HistoryExport } from "./history-export";
+import { missingCalisthenics } from "@/lib/calisthenics-library";
+import { calisthenicsAliases } from "@/lib/calisthenics";
 import { mobilityRoutine } from "@/lib/mobility";
 import { ProgressDetails } from "./progress-details";
 import { CardioTab } from "./cardio";
@@ -54,6 +57,7 @@ import {
 } from "@/lib/model";
 import {
   addMobilityRoutine,
+  addCalisthenicsLibrary,
   needsOnboarding,
   chooseStart,
   cloudConfigured,
@@ -108,6 +112,7 @@ function message(e: unknown) {
 
 export default function TrainingApp({ initialUser }: { initialUser: User }) {
   const [onboarding, setOnboarding] = useState(false);
+  const [exportHistory, setExportHistory] = useState(false);
   const [tab, setTab] = useState<Tab>("train"),
     [owner, setOwner] = useState(initialUser.id),
     [user, setUser] = useState<User | null>(initialUser),
@@ -149,6 +154,15 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
   const exercises = visible
     .filter((r) => r.kind === "exercise")
     .map((r) => r.data as Exercise)
+    .map((exercise) => ({
+      ...exercise,
+      aliases: [
+        ...new Set([
+          ...(exercise.aliases ?? []),
+          ...(calisthenicsAliases[exercise.id] ?? []),
+        ]),
+      ],
+    }))
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
   const routines = visible
     .filter((r) => r.kind === "routine")
@@ -403,8 +417,11 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
       0,
     ).getDate(),
     offset = (monthStart.getDay() + 6) % 7;
+  const missingLibrary = missingCalisthenics(data).length;
   const shownExercises = exercises.filter((e) =>
-    normalizeSearch(e.name + " " + e.group).includes(normalizeSearch(search)),
+    normalizeSearch(
+      e.name + " " + e.group + " " + e.aliases.join(" "),
+    ).includes(normalizeSearch(search)),
   );
   function planCard(p: Plan) {
     const routine = routines.find((r) => r.id === p.routineId),
@@ -839,6 +856,34 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                     </div>
                     {library ? (
                       <>
+                        {missingLibrary > 0 && (
+                          <div className="catalog-add">
+                            <p className="muted">
+                              {missingLibrary} ejercicios y skills de calistenia
+                              para completar tu biblioteca.
+                            </p>
+                            <Button
+                              variant="secondary"
+                              disabled={actionBusy}
+                              onClick={() =>
+                                void run(async () => {
+                                  const count =
+                                    await addCalisthenicsLibrary(owner);
+                                  setData(await records(owner));
+                                  setToast(
+                                    count
+                                      ? count +
+                                          " ejercicios y skills agregados."
+                                      : "Tu biblioteca ya está completa.",
+                                  );
+                                })
+                              }
+                            >
+                              <Plus size={17} />
+                              Completar biblioteca de calistenia
+                            </Button>
+                          </div>
+                        )}
                         <label className="search-label">
                           Buscar ejercicio
                           <input
@@ -1164,7 +1209,15 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                 )}
                 {tab === "progress" && (
                   <>
-                    <Header eyebrow="Cada sesión cuenta" title="Tu progreso" />
+                    <Header eyebrow="Cada sesión cuenta" title="Tu progreso">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setExportHistory(true)}
+                      >
+                        <Download size={17} />
+                        Exportar historial
+                      </Button>
+                    </Header>
                     <div className="stats">
                       <div>
                         <span className="muted">Este mes</span>
@@ -1438,6 +1491,13 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
           </div>
         </Modal>
       )}
+      {exportHistory && (
+        <HistoryExport
+          sessions={sessions}
+          cardio={cardio}
+          onClose={() => setExportHistory(false)}
+        />
+      )}
       {settings && (
         <Modal title="Cuenta y respaldo" onClose={() => setSettings(false)}>
           <div className="form-grid">
@@ -1561,6 +1621,23 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                 </div>
               </div>
             ))}
+            <div className="settings-block">
+              <h3>Compartir tu historial</h3>
+              <Button
+                variant="secondary"
+                className="full"
+                onClick={() => {
+                  setSettings(false);
+                  setExportHistory(true);
+                }}
+              >
+                <Download size={17} />
+                Exportar historial
+              </Button>
+              <p className="muted text-small">
+                Descargá un reporte de tus sesiones y cardio para analizarlo.
+              </p>
+            </div>
             <div className="settings-block">
               <h3>Respaldo de tus datos</h3>
               <Button

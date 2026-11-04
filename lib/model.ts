@@ -12,6 +12,7 @@ export const exerciseSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(120),
   group: z.string().max(80),
+  aliases: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
   unit: z.enum(["reps", "seconds", "minutes", "check"]),
   load: z.enum(["none", "total", "each", "added", "assistance"]),
   notes: z.string().max(4000),

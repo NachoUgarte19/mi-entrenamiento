@@ -1,3 +1,4 @@
+import { calisthenicsAdditions } from "./calisthenics";
 import { mobilityExercises, mobilityRoutine } from "./mobility";
 import type { Exercise, Routine, RoutineItem } from "./model";
 const ex = (
@@ -104,6 +105,7 @@ export const seedExercises: Exercise[] = [
   ),
   ex("jump-squat", "Sentadillas con despegue", "Piernas"),
   ...mobilityExercises,
+  ...calisthenicsAdditions,
 ];
 let i = 0;
 const it = (

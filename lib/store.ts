@@ -1,3 +1,4 @@
+import { missingCalisthenics } from "./calisthenics-library";
 import Dexie, { type Table } from "dexie";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -304,4 +305,27 @@ export async function addMobilityRoutine(owner: string) {
     }
   });
   notify();
+}
+
+export async function addCalisthenicsLibrary(owner: string) {
+  let added = 0;
+  await db.transaction("rw", db.records, async () => {
+    const existing = await db.records.where("owner").equals(owner).toArray();
+    for (const exercise of missingCalisthenics(existing)) {
+      const data = validatePayload("exercise", exercise);
+      await db.records.put({
+        owner,
+        id: data.id,
+        kind: "exercise",
+        data,
+        revision: 0,
+        dirty: true,
+        deleted: false,
+        mutation: uid(),
+      });
+      added++;
+    }
+  });
+  notify();
+  return added;
 }
