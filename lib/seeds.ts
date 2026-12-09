@@ -1,5 +1,6 @@
-import { calisthenicsAdditions } from "./calisthenics";
+import { calisthenicsAdditions, calisthenicsAliases } from "./calisthenics";
 import { mobilityExercises, mobilityRoutine } from "./mobility";
+import { mergeCatalog, mergeRoutine } from "./merges";
 import type { Exercise, Routine, RoutineItem } from "./model";
 const ex = (
   id: string,
@@ -9,7 +10,9 @@ const ex = (
   load: Exercise["load"] = "none",
   notes = "",
 ): Exercise => ({ id, name, group, unit, load, notes });
-export const seedExercises: Exercise[] = [
+// Variants of the same movement are merged into one exercise (see merges.ts).
+export const seedExercises: Exercise[] = mergeCatalog(
+  [
   ex(
     "mobility",
     "Movilidad articular + banda",
@@ -106,7 +109,13 @@ export const seedExercises: Exercise[] = [
   ex("jump-squat", "Sentadillas con despegue", "Piernas"),
   ...mobilityExercises,
   ...calisthenicsAdditions,
-];
+  ].map((e) => ({
+    ...e,
+    aliases: calisthenicsAliases[e.id]
+      ? [...(e.aliases ?? []), ...calisthenicsAliases[e.id]]
+      : e.aliases,
+  })),
+);
 let i = 0;
 const it = (
   exerciseId: string,
@@ -144,7 +153,8 @@ const warm = () => [
   ),
 ];
 const close = () => it("cooldown", 1, "Movilidad suave", "Cierre", 0);
-export const seedRoutines: Routine[] = [
+export const seedRoutines: Routine[] = (
+  [
   {
     id: "routine-pull",
     name: "Jalón + zona media",
@@ -211,4 +221,5 @@ export const seedRoutines: Routine[] = [
     ],
   },
   mobilityRoutine,
-];
+  ] as Routine[]
+).map((r) => mergeRoutine(r));

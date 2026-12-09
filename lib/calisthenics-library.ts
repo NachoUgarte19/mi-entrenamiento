@@ -1,6 +1,6 @@
 import type { Exercise, LocalRecord } from "./model";
 import { seedExercises } from "./seeds";
-import { calisthenicsAdditions, calisthenicsAliases } from "./calisthenics";
+import { calisthenicsAliases } from "./calisthenics";
 import { normalizeSearch } from "./exercise-search";
 const existingBasics = new Set([
   "hollow",
@@ -24,12 +24,10 @@ const existingBasics = new Set([
   "wall-sit",
   "jump-squat",
 ]);
-export const calisthenicsCatalog: Exercise[] = [
-  ...seedExercises
-    .filter((e) => existingBasics.has(e.id))
-    .map((e) => ({ ...e, aliases: calisthenicsAliases[e.id] ?? e.aliases })),
-  ...calisthenicsAdditions,
-];
+// Seeds already include the calisthenics additions, merged by family.
+export const calisthenicsCatalog: Exercise[] = seedExercises.filter(
+  (e) => existingBasics.has(e.id) || e.id.startsWith("calis-"),
+);
 function keys(exercise: Exercise) {
   return [
     exercise.name,

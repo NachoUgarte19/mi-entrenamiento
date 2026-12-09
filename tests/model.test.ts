@@ -22,7 +22,7 @@ test("sessions snapshot routine and exercise data independently", () => {
   );
 });
 test("zero lastre is a valid result; missing input is not", () => {
-  const ex = seedExercises.find((e) => e.id === "chinup")!;
+  const ex = seedExercises.find((e) => e.id === "pullup")!;
   const set = {
     id: "s",
     value: 8,
@@ -51,7 +51,8 @@ test("all three routines resolve their exercises and preserve prescribed rests",
     10,
   );
   assert.equal(
-    seedRoutines[2].items.find((i) => i.exerciseId === "commando-left")!.rest,
+    seedRoutines[2].items.find((i) => i.progression === "Comando · izquierda")!
+      .rest,
     180,
   );
   const circuit = seedRoutines[0].items.filter((i) => i.circuit);

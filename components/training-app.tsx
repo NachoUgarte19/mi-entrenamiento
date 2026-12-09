@@ -582,6 +582,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
             .map((i) => (
               <span key={i.id}>
                 {exercises.find((e) => e.id === i.exerciseId)?.name}
+                {i.progression && ` (${i.progression})`}
               </span>
             ))}
         </div>
@@ -947,11 +948,14 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                           <p className="muted">
                             {routinePreview(nextRoutine)
                               .slice(0, 3)
-                              .map(
-                                (i) =>
-                                  exercises.find((e) => e.id === i.exerciseId)
-                                    ?.name,
-                              )
+                              .map((i) => {
+                                const name = exercises.find(
+                                  (e) => e.id === i.exerciseId,
+                                )?.name;
+                                return name && i.progression
+                                  ? `${name} (${i.progression})`
+                                  : name;
+                              })
                               .filter(Boolean)
                               .join(" · ")}
                           </p>

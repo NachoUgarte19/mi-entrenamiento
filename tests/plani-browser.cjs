@@ -238,7 +238,7 @@ const { chromium, expect } = require("@playwright/test");
       page.getByRole("textbox", { name: "Serie 2, kilos", exact: true }),
     ).toHaveValue("12,5");
     // Dips with no extra weight: empty "lastre" counts as 0 kg.
-    await pick("Fondos en paralelas");
+    await pick("Fondos");
     await page
       .getByRole("textbox", { name: "Serie 1, Reps", exact: true })
       .fill("8");

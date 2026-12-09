@@ -6,11 +6,21 @@ import {
   type Kind,
   type LocalRecord,
   type Payload,
+  type Exercise,
   type Routine,
+  type TrainingSession,
   uid,
   validatePayload,
 } from "./model";
 import { seedExercises, seedRoutines } from "./seeds";
+import {
+  familyExercise,
+  isFamily,
+  isMergedAway,
+  mergeRoutine,
+  mergeSession,
+  mergeTarget,
+} from "./merges";
 import { mobilityExercises, mobilityRoutine } from "./mobility";
 import {
   planiNewExercises,
@@ -178,7 +188,10 @@ async function pull(owner: string) {
   }
 }
 export async function prepare(owner: string) {
-  if (await db.meta.get("initialized:" + owner)) return;
+  if (await db.meta.get("initialized:" + owner)) {
+    if (owner === LOCAL_OWNER) await mergeVariants(owner);
+    return;
+  }
   if (owner !== LOCAL_OWNER) {
     if (!navigator.onLine)
       throw Error(
@@ -215,7 +228,91 @@ export async function prepare(owner: string) {
     }
     await db.meta.put({ key: "initialized:" + owner, value: "1" });
   });
+  if (owner === LOCAL_OWNER) await mergeVariants(owner);
   notify();
+}
+
+// Exercises the app ships with, merged, to restore a kept exercise if needed.
+const knownExercises = () => [...seedExercises, ...planiNewExercises];
+
+/** Moves records of variant exercises onto the kept exercise of their family,
+ * writing the variant, so history and progress stay connected. Repeatable. */
+export async function mergeVariants(owner: string) {
+  const key = "variants-merged:" + owner;
+  let changed = 0;
+  await db.transaction("rw", db.records, db.meta, async () => {
+    const first = !(await db.meta.get(key));
+    const all = await db.records.where("owner").equals(owner).toArray();
+    const write = async (
+      record: LocalRecord,
+      data: Payload,
+      deleted = record.deleted,
+    ) => {
+      await db.records.put({
+        ...record,
+        data: validatePayload(record.kind, data),
+        deleted,
+        dirty: true,
+        mutation: uid(),
+      });
+      changed++;
+    };
+    const same = (a: unknown, b: unknown) =>
+      JSON.stringify(a) === JSON.stringify(b);
+    const needed = new Set<string>();
+    for (const record of all) {
+      if (record.deleted || record.conflict) continue;
+      if (record.kind === "routine") {
+        const routine = record.data as Routine;
+        routine.items
+          .filter((i) => isMergedAway(i.exerciseId))
+          .forEach((i) => needed.add(mergeTarget(i.exerciseId)));
+        const merged = mergeRoutine(routine, first);
+        if (!same(merged, routine)) await write(record, merged);
+      } else if (record.kind === "session") {
+        const session = record.data as TrainingSession;
+        const merged = mergeSession(session, first);
+        if (!same(merged, session)) await write(record, merged);
+      } else if (record.kind === "exercise" && isMergedAway(record.id)) {
+        needed.add(mergeTarget(record.id));
+        await write(record, record.data, true);
+      }
+    }
+    const exercises = all
+      .filter((r) => r.kind === "exercise")
+      .map((r) => r.data as Exercise);
+    for (const id of new Set([
+      ...needed,
+      ...(first ? all.filter((r) => isFamily(r.id)).map((r) => r.id) : []),
+    ])) {
+      if (!isFamily(id)) continue;
+      const record = all.find((r) => r.id === id);
+      if (record?.conflict) continue;
+      if (record && !record.deleted) {
+        if (!first) continue;
+        const renamed = familyExercise(record.data as Exercise, exercises);
+        if (!same(renamed, record.data)) await write(record, renamed);
+        continue;
+      }
+      const known = knownExercises().find((e) => e.id === id);
+      if (!known) continue;
+      const data = familyExercise(known, exercises);
+      await db.records.put({
+        owner,
+        id,
+        kind: "exercise",
+        data: validatePayload("exercise", data),
+        revision: record?.revision ?? 0,
+        dirty: true,
+        deleted: false,
+        mutation: uid(),
+      });
+      changed++;
+    }
+    await db.meta.put({ key, value: "1" });
+  });
+  if (changed) notify();
+  return changed;
 }
 const running = new Map<string, Promise<void>>();
 export function synchronize(owner: string) {
@@ -223,6 +320,17 @@ export function synchronize(owner: string) {
     return Promise.resolve();
   if (running.has(owner)) return running.get(owner)!;
   const task = (async () => {
+    await push(owner);
+    await pull(owner);
+    // After pulling, so a second device sees the first one's merge and has nothing to do.
+    if (await mergeVariants(owner)) await push(owner);
+    notify();
+  })().finally(() => running.delete(owner));
+  running.set(owner, task);
+  return task;
+}
+async function push(owner: string) {
+  {
     for (const local of (await records(owner)).filter(
       (r) => r.dirty && !r.conflict,
     )) {
@@ -252,11 +360,7 @@ export function synchronize(owner: string) {
         });
       });
     }
-    await pull(owner);
-    notify();
-  })().finally(() => running.delete(owner));
-  running.set(owner, task);
-  return task;
+  }
 }
 export async function resolveConflict(
   owner: string,
@@ -313,6 +417,13 @@ export async function chooseStart(owner: string, templates: boolean) {
 export async function addMobilityRoutine(owner: string) {
   const entries = [
     ...mobilityExercises.map((data) => ({ kind: "exercise" as const, data })),
+    ...seedExercises
+      .filter(
+        (e) =>
+          !e.id.startsWith("mobility-15-") &&
+          mobilityRoutine.items.some((i) => i.exerciseId === e.id),
+      )
+      .map((data) => ({ kind: "exercise" as const, data })),
     { kind: "routine" as const, data: mobilityRoutine },
   ];
   await db.transaction("rw", db.records, async () => {

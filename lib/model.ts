@@ -28,6 +28,8 @@ export const itemSchema = z.object({
   optional: z.boolean(),
   notes: z.string().max(4000),
   circuit: z.string().max(100).default(""),
+  // Default variant written into "Variante / progresión" when the session starts.
+  progression: z.string().trim().max(120).optional(),
 });
 export type RoutineItem = z.infer<typeof itemSchema>;
 export const routineSchema = z.object({
