@@ -6,11 +6,18 @@ import {
   type Kind,
   type LocalRecord,
   type Payload,
+  type Routine,
   uid,
   validatePayload,
 } from "./model";
 import { seedExercises, seedRoutines } from "./seeds";
 import { mobilityExercises, mobilityRoutine } from "./mobility";
+import {
+  planiNewExercises,
+  planiReusedExercises,
+  planiRoutineIds,
+  planiRoutines,
+} from "./plani";
 
 class TrainingDB extends Dexie {
   records!: Table<LocalRecord, [string, string]>;
@@ -328,4 +335,55 @@ export async function addCalisthenicsLibrary(owner: string) {
   });
   notify();
   return added;
+}
+
+// Adds the weekly plan and moves every other routine to "Rutinas anteriores".
+// Keeps customized exercises; restores a deleted one only if the plan needs it.
+export async function addPlaniRoutines(owner: string) {
+  const entries = [
+    ...planiNewExercises.map((data) => ({ kind: "exercise" as const, data })),
+    ...planiReusedExercises.map((data) => ({
+      kind: "exercise" as const,
+      data,
+    })),
+    ...planiRoutines.map((data) => ({ kind: "routine" as const, data })),
+  ];
+  let archived = 0;
+  await db.transaction("rw", db.records, async () => {
+    for (const entry of entries) {
+      const data = validatePayload(entry.kind, entry.data);
+      const old = await db.records.get([owner, data.id]);
+      if (old && !old.deleted) continue;
+      await db.records.put({
+        owner,
+        id: data.id,
+        kind: entry.kind,
+        data,
+        revision: old?.revision ?? 0,
+        dirty: true,
+        deleted: false,
+        mutation: uid(),
+        conflict: old?.conflict,
+      });
+    }
+    const others = await db.records.where("owner").equals(owner).toArray();
+    for (const record of others) {
+      if (
+        record.kind !== "routine" ||
+        record.deleted ||
+        planiRoutineIds.includes(record.id) ||
+        (record.data as Routine).archived
+      )
+        continue;
+      await db.records.put({
+        ...record,
+        data: { ...(record.data as Routine), archived: true },
+        dirty: true,
+        mutation: uid(),
+      });
+      archived++;
+    }
+  });
+  notify();
+  return archived;
 }

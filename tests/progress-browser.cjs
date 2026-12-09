@@ -63,7 +63,7 @@ for(const [kind,data] of [['exercise',exercise],['routine',routine],['session',s
   await expect(page.locator('.previous')).toContainText('RPE 8');
   await page.getByRole('button',{name:'Usar valores anteriores',exact:true}).click();
   await page.getByRole('button',{name:'Precargar series pendientes',exact:true}).click();
-  await expect(page.getByRole('spinbutton',{name:'Serie 1, Reps',exact:true})).toHaveValue('10');
+  await expect(page.getByRole('textbox',{name:'Serie 1, Reps',exact:true})).toHaveValue('10');
   await expect(page.getByRole('button',{name:'Completar serie 1',exact:true})).toHaveAttribute('aria-pressed','false');
   await page.getByLabel('Descanso (segundos)',{exact:true}).fill('20');
   await page.getByRole('button',{name:'Completar serie 1',exact:true}).click();

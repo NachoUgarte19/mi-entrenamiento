@@ -337,7 +337,7 @@ const { chromium, expect } = require("@playwright/test");
       [3, 17],
     ]) {
       await page
-        .getByRole("spinbutton", {
+        .getByRole("textbox", {
           name: "Serie " + n + ", Segundos",
           exact: true,
         })
@@ -412,7 +412,7 @@ const { chromium, expect } = require("@playwright/test");
       .getByLabel("Variante / progresión de hoy", { exact: true })
       .fill("Una pierna");
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "L-sit, serie 1, Segundos",
         exact: true,
       })

@@ -227,7 +227,7 @@ const { chromium, expect } = require("@playwright/test");
       .fill("Muñecas");
     await page.getByRole("option", { name: "Muñecas", exact: false }).click();
     await expect(
-      page.getByRole("spinbutton", { name: "Serie 1, Segundos", exact: true }),
+      page.getByRole("textbox", { name: "Serie 1, Segundos", exact: true }),
     ).toBeVisible();
     await page
       .locator(".exercise-picker")
@@ -246,7 +246,7 @@ const { chromium, expect } = require("@playwright/test");
       page.getByLabel("Descanso (segundos)", { exact: true }),
     ).toHaveValue("30");
     await expect(
-      page.getByRole("spinbutton", { name: "Serie 1, Reps", exact: true }),
+      page.getByRole("textbox", { name: "Serie 1, Reps", exact: true }),
     ).toBeVisible();
     await page.locator(".exercise-picker").getByRole("combobox").fill("L-sit");
     await page.getByRole("option", { name: "L-sit", exact: false }).click();
@@ -254,7 +254,7 @@ const { chromium, expect } = require("@playwright/test");
       "3 series · 10–15 seg",
     );
     await expect(
-      page.getByRole("spinbutton", { name: "Serie 1, Segundos", exact: true }),
+      page.getByRole("textbox", { name: "Serie 1, Segundos", exact: true }),
     ).toBeVisible();
     await page
       .locator(".exercise-picker")
