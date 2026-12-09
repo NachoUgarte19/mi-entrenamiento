@@ -30,8 +30,7 @@ export function ProgressionField({
         ))}
       </datalist>
       <small>
-        Escribí la variante que hiciste. Después cargá las reps o el tiempo de
-        cada serie.
+        Escribí la variante que hiciste para compararla en Progreso.
       </small>
     </div>
   );

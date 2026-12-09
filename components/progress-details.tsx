@@ -168,41 +168,86 @@ export function ProgressDetails({
                 role="img"
                 aria-label={`Evolución de ${exercise.name} en ${selectedMetric === "weight" ? "kg" : unit}`}
               >
-                <line x1="40" y1="160" x2="460" y2="160" stroke="#cbd5e1" />
-                <text x="4" y="32" fontSize="12">
+                <defs>
+                  <linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1">
+                    <stop
+                      offset="0"
+                      stopColor="var(--primary)"
+                      stopOpacity="0.28"
+                    />
+                    <stop
+                      offset="1"
+                      stopColor="var(--primary)"
+                      stopOpacity="0"
+                    />
+                  </linearGradient>
+                </defs>
+                {[0, 0.5, 1].map((f) => (
+                  <line
+                    key={f}
+                    x1="40"
+                    x2="460"
+                    y1={160 - f * 130}
+                    y2={160 - f * 130}
+                    className="chart-grid"
+                  />
+                ))}
+                <text x="4" y="34" fontSize="12" className="chart-label">
                   {max.toLocaleString("es-AR", { maximumFractionDigits: 1 })}
                 </text>
-                <text x="15" y="164" fontSize="12">
+                <text x="15" y="164" fontSize="12" className="chart-label">
                   0
                 </text>
+                {series.length > 1 && (
+                  <polygon
+                    points={`40,160 ${coords} 460,160`}
+                    fill="url(#chart-fill)"
+                  />
+                )}
                 <polyline
                   points={coords}
                   fill="none"
-                  stroke="#0f766e"
-                  strokeWidth="3"
+                  className="chart-line"
+                  strokeWidth="3.5"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
-                {series.map((p, i) => (
-                  <circle
-                    key={p.id}
-                    cx={
-                      40 +
-                      (series.length === 1
-                        ? 210
-                        : (i * 420) / (series.length - 1))
-                    }
-                    cy={160 - (p.y / max) * 130}
-                    r="4"
-                    fill="#0f766e"
-                  >
-                    <title>
-                      {p.date}: {formatDecimal(p.y)}
-                    </title>
-                  </circle>
-                ))}
-                <text x="40" y="188" fontSize="12">
+                {series.map((p, i) => {
+                  const top =
+                    selectedMetric === "weight" &&
+                    exercise.load === "assistance"
+                      ? p.y === Math.min(...series.map((s) => s.y))
+                      : p.y === max;
+                  return (
+                    <circle
+                      key={p.id}
+                      cx={
+                        40 +
+                        (series.length === 1
+                          ? 210
+                          : (i * 420) / (series.length - 1))
+                      }
+                      cy={160 - (p.y / max) * 130}
+                      r={top ? 6.5 : 4.5}
+                      className={top ? "chart-dot best" : "chart-dot"}
+                    >
+                      <title>
+                        {p.date}: {formatDecimal(p.y)}
+                        {top ? " · mejor marca" : ""}
+                      </title>
+                    </circle>
+                  );
+                })}
+                <text x="40" y="188" fontSize="12" className="chart-label">
                   {series[0].date}
                 </text>
-                <text x="460" y="188" textAnchor="end" fontSize="12">
+                <text
+                  x="460"
+                  y="188"
+                  textAnchor="end"
+                  fontSize="12"
+                  className="chart-label"
+                >
                   {series.at(-1)!.date}
                 </text>
               </svg>
