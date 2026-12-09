@@ -1684,3 +1684,114 @@ nav button[aria-current="page"] {
   background: var(--primary-soft);
   font-weight: 750;
 }
+
+/* Meta semanal y racha */
+.week-strip .trained {
+  background: var(--class);
+}
+.week-strip button[aria-pressed="true"] .trained {
+  background: var(--on-primary);
+}
+.week-goal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -8px 0 22px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.week-goal strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+}
+.week-goal small {
+  font-size: 12px;
+}
+.week-goal-dots {
+  display: flex;
+  gap: 5px;
+}
+.week-goal-dots i {
+  width: 10px;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--track);
+}
+.week-goal-dots i.on {
+  background: var(--primary);
+}
+.week-goal.met {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--push-soft);
+  color: var(--push-fg);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* Récords personales */
+.best-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.best-mark svg {
+  color: var(--push);
+}
+.record-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0 32px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--push-soft);
+  color: var(--push-fg);
+  font-size: 12px;
+  font-weight: 750;
+  animation: record-pop 0.35s ease-out;
+}
+@keyframes record-pop {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Gráfico de progreso */
+.chart-grid {
+  stroke: var(--border);
+  stroke-dasharray: 4 5;
+}
+.chart-label {
+  fill: var(--muted);
+}
+.chart-line {
+  stroke: var(--primary);
+}
+.chart-dot {
+  fill: var(--surface);
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.chart-dot.best {
+  fill: var(--push);
+  stroke: var(--surface);
+  stroke-width: 2.5;
+}
+.best-mark + .button {
+  margin-top: 12px;
+}

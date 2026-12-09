@@ -8,6 +8,7 @@ import { mobilityRoutine } from "@/lib/mobility";
 import { planiRoutineIds } from "@/lib/plani";
 import { RoutineOptions } from "./routine-options";
 import { ProgressDetails } from "./progress-details";
+import { weekProgress } from "@/lib/progress";
 import { CardioTab } from "./cardio";
 import { type Cardio, cardioActivities, cardioDuration } from "@/lib/model";
 import { Activity } from "lucide-react";
@@ -39,6 +40,7 @@ import {
   RefreshCw,
   Settings,
   Trash2,
+  Flame,
   MoreHorizontal,
   TrendingUp,
   Upload,
@@ -440,6 +442,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
             currentRoutines.length
         ]
       : currentRoutines[0];
+  const week = weekProgress(sessions, localDate());
   const dayPlans = plans.filter((p) => p.date === selectedDate);
   const today = localDate(),
     todayPlans = plans.filter(
@@ -851,12 +854,45 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                     <Week
                       selected={today}
                       plans={plans}
+                      done={week.dates}
                       onSelect={(date) => {
                         setSelectedDate(date);
                         setMonth(date.slice(0, 7));
                         setTab("calendar");
                       }}
                     />
+                    <section
+                      className={
+                        "week-goal" + (week.done >= week.goal ? " met" : "")
+                      }
+                      aria-label="Meta semanal"
+                    >
+                      <div className="week-goal-dots" aria-hidden="true">
+                        {Array.from(
+                          { length: Math.max(week.goal, week.done) },
+                          (_, i) => (
+                            <i key={i} className={i < week.done ? "on" : ""} />
+                          ),
+                        )}
+                      </div>
+                      <div className="grow">
+                        <strong>
+                          {week.done} de {week.goal} entrenamientos
+                        </strong>
+                        <small>
+                          {week.done >= week.goal
+                            ? "¡Meta de la semana cumplida!"
+                            : `Te ${week.goal - week.done === 1 ? "falta 1" : "faltan " + (week.goal - week.done)} para la meta de la semana`}
+                        </small>
+                      </div>
+                      {week.streak > 0 && (
+                        <span className="streak">
+                          <Flame size={16} />
+                          {week.streak}{" "}
+                          {week.streak === 1 ? "semana" : "semanas"}
+                        </span>
+                      )}
+                    </section>
                     {active.length > 0 ? (
                       <section
                         className={
@@ -1923,10 +1959,12 @@ function Nav({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
 function Week({
   selected,
   plans,
+  done = [],
   onSelect,
 }: {
   selected: string;
   plans: Plan[];
+  done?: string[];
   onSelect: (date: string) => void;
 }) {
   const base = new Date(selected + "T12:00:00");
@@ -1947,7 +1985,13 @@ function Week({
             <span>{["L", "M", "M", "J", "V", "S", "D"][i]}</span>
             <strong>{d.getDate()}</strong>
             <i
-              className={plans.some((p) => p.date === date) ? "planned" : ""}
+              className={
+                done.includes(date)
+                  ? "trained"
+                  : plans.some((p) => p.date === date)
+                    ? "planned"
+                    : ""
+              }
             />
           </button>
         );

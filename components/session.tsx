@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Plus, Timer, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Plus,
+  Timer,
+  Trophy,
+  X,
+} from "lucide-react";
 import {
   canComplete,
   prettyDate,
@@ -11,7 +19,12 @@ import {
   type TrainingSession,
   type TrainingSet,
 } from "@/lib/model";
-import { previousItem, repeatPrevious } from "@/lib/progress";
+import {
+  bestMark,
+  isRecord,
+  previousItem,
+  repeatPrevious,
+} from "@/lib/progress";
 import { Button } from "./ui/button";
 import { DecimalInput } from "./decimal-input";
 import { formatDecimal } from "@/lib/decimal";
@@ -133,6 +146,7 @@ export function SessionView({
     .filter((i) => !i.skipped)
     .flatMap((i) => i.sets).length;
   const previous = item ? previousItem(history, session, item) : undefined;
+  const best = item ? bestMark(history, session, item) : null;
   const leave = async () => {
     await queue.current;
     if (!failed.current) onBack();
@@ -277,6 +291,16 @@ export function SessionView({
                 {units[item.exercise.unit].toLowerCase()}
               </p>
             )}
+            {best && (
+              <p className="best-mark">
+                <Trophy size={14} />
+                Tu mejor marca: {formatDecimal(best.value!)}{" "}
+                {units[item.exercise.unit].toLowerCase()}
+                {best.weight !== null
+                  ? ` con ${formatDecimal(best.weight)} kg`
+                  : ""}
+              </p>
+            )}
             {previous && !readonly && !item.skipped && (
               <Button
                 variant="secondary"
@@ -391,6 +415,12 @@ export function SessionView({
                         <Check size={20} />
                       </Button>
                     </div>
+                    {isRecord(set, best, item.exercise.load) && (
+                      <p className="record-badge" role="status">
+                        <Trophy size={14} />
+                        ¡Nuevo récord personal!
+                      </p>
+                    )}
                     <details className="effort">
                       <summary>
                         RIR / RPE{" "}
