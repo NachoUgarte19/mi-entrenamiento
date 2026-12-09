@@ -90,6 +90,28 @@ export async function save(
   });
   notify();
 }
+/** Sessions imported from the old Excel log use ids starting with this. */
+export const EXCEL_PREFIX = "excel-";
+/** Marks every session imported from the Excel as deleted (syncs like any delete). */
+export async function removeExcelImport(owner: string) {
+  let count = 0;
+  await db.transaction("rw", db.records, async () => {
+    const rows = await db.records.where("owner").equals(owner).toArray();
+    for (const r of rows) {
+      if (r.kind !== "session" || r.deleted || !r.id.startsWith(EXCEL_PREFIX))
+        continue;
+      await db.records.put({
+        ...r,
+        deleted: true,
+        dirty: true,
+        mutation: uid(),
+      });
+      count++;
+    }
+  });
+  notify();
+  return count;
+}
 export async function importRecords(
   owner: string,
   items: { kind: Kind; data: Payload }[],

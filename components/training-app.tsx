@@ -71,6 +71,8 @@ import {
   chooseStart,
   cloudConfigured,
   importRecords,
+  removeExcelImport,
+  EXCEL_PREFIX,
   LOCAL_OWNER,
   prepare,
   records,
@@ -157,6 +159,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
       null,
     ),
     [actionBusy, setActionBusy] = useState(false),
+    [undoExcel, setUndoExcel] = useState(false),
     [updateReady, setUpdateReady] = useState<ServiceWorker | null>(null),
     [metricExercise, setMetricExercise] = useState("");
   const ownerRef = useRef(owner),
@@ -192,6 +195,9 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
   const sessions = visible
     .filter((r) => r.kind === "session")
     .map((r) => r.data as TrainingSession);
+  const excelSessions = sessions.filter((s) =>
+    s.id.startsWith(EXCEL_PREFIX),
+  ).length;
   const active = sessions
     .filter((s) => s.status === "active")
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -1890,6 +1896,19 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                   }}
                 />
               </label>
+              {excelSessions > 0 && (
+                <Button
+                  variant="secondary"
+                  className="full"
+                  onClick={() => {
+                    setUndoExcel(true);
+                    setSettings(false);
+                  }}
+                >
+                  <Trash2 size={17} />
+                  Quitar historial importado del Excel ({excelSessions})
+                </Button>
+              )}
             </div>
             <div className="settings-block">
               <h3>
@@ -1901,6 +1920,31 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                 una vez para preparar el uso sin conexión.
               </p>
             </div>
+          </div>
+        </Modal>
+      )}
+      {undoExcel && (
+        <Modal
+          title="Quitar historial del Excel"
+          description={`Se borran los ${excelSessions} entrenamientos importados del Excel. Lo que registraste en la app no se toca.`}
+          onClose={() => setUndoExcel(false)}
+        >
+          <div className="form-grid">
+            <Button variant="secondary" onClick={() => setUndoExcel(false)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={actionBusy}
+              onClick={() =>
+                void run(async () => {
+                  const n = await removeExcelImport(owner);
+                  setUndoExcel(false);
+                  setToast(`Se quitaron ${n} entrenamientos del Excel.`);
+                })
+              }
+            >
+              Quitar {excelSessions} entrenamientos
+            </Button>
           </div>
         </Modal>
       )}
