@@ -39,6 +39,7 @@ import {
   RefreshCw,
   Settings,
   Trash2,
+  MoreHorizontal,
   TrendingUp,
   Upload,
   WifiOff,
@@ -107,6 +108,9 @@ function Header({
       {children}
     </div>
   );
+}
+function closeMenu(e: React.MouseEvent<HTMLElement>) {
+  e.currentTarget.closest("details")?.removeAttribute("open");
 }
 function message(e: unknown) {
   return e instanceof Error
@@ -409,6 +413,33 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
               : pending
                 ? `${pending} cambios pendientes`
                 : "Sincronizado";
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      for (const menu of document.querySelectorAll("details.card-menu[open]"))
+        if (!menu.contains(e.target as Node)) menu.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  const syncTone =
+    owner === LOCAL_OWNER
+      ? "local"
+      : !online || conflicts.length || syncError
+        ? "warn"
+        : syncing || pending
+          ? "busy"
+          : "ok";
+  // Suggest the routine after the last one trained, so Día 1 → 2 → 3 rotates.
+  const lastTrained = completed.find((s) =>
+      currentRoutines.some((r) => r.id === s.routineId),
+    ),
+    nextRoutine = lastTrained
+      ? currentRoutines[
+          (currentRoutines.findIndex((r) => r.id === lastTrained.routineId) +
+            1) %
+            currentRoutines.length
+        ]
+      : currentRoutines[0];
   const dayPlans = plans.filter((p) => p.date === selectedDate);
   const today = localDate(),
     todayPlans = plans.filter(
@@ -444,78 +475,89 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
   }
   function routineCard(r: Routine) {
     return (
-      <article className="panel routine-card" key={r.id}>
+      <article className={"panel routine-card cat-" + r.category} key={r.id}>
         <div className="section-heading">
           <Badge category={r.category} />
-          <div className="actions">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={"Duplicar " + r.name}
-              onClick={() =>
-                setRoutineEdit({
-                  ...structuredClone(r),
-                  id: uid(),
-                  name: r.name + " · copia",
-                  archived: false,
-                  items: r.items.map((i) => ({
-                    ...i,
+          <details className="card-menu">
+            <summary aria-label={"Más acciones: " + r.name}>
+              <MoreHorizontal size={18} />
+            </summary>
+            <div className="menu-list">
+              <Button
+                variant="ghost"
+                className="menu-item"
+                aria-label={"Duplicar " + r.name}
+                onClick={(e) => {
+                  closeMenu(e);
+                  setRoutineEdit({
+                    ...structuredClone(r),
                     id: uid(),
-                  })),
-                })
-              }
-            >
-              <Copy size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={actionBusy}
-              aria-label={
-                (r.archived
-                  ? "Volver a rutinas actuales: "
-                  : "Mover a rutinas anteriores: ") + r.name
-              }
-              title={
-                r.archived
-                  ? "Volver a rutinas actuales"
-                  : "Mover a rutinas anteriores"
-              }
-              onClick={() =>
-                void run(async () => {
-                  await persist("routine", {
-                    ...r,
-                    archived: !r.archived,
+                    name: r.name + " · copia",
+                    archived: false,
+                    items: r.items.map((i) => ({
+                      ...i,
+                      id: uid(),
+                    })),
                   });
-                  setToast(
-                    r.archived
-                      ? "Rutina movida a tus rutinas actuales."
-                      : "Rutina movida a Rutinas anteriores.",
-                  );
-                })
-              }
-            >
-              {r.archived ? (
-                <ArchiveRestore size={16} />
-              ) : (
-                <Archive size={16} />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={"Eliminar " + r.name}
-              onClick={() =>
-                setDeleting({
-                  kind: "routine",
-                  data: r,
-                  name: r.name,
-                })
-              }
-            >
-              <Trash2 size={16} />
-            </Button>
-          </div>
+                }}
+              >
+                <Copy size={16} />
+                Duplicar
+              </Button>
+              <Button
+                variant="ghost"
+                className="menu-item"
+                disabled={actionBusy}
+                aria-label={
+                  (r.archived
+                    ? "Volver a rutinas actuales: "
+                    : "Mover a rutinas anteriores: ") + r.name
+                }
+                title={
+                  r.archived
+                    ? "Volver a rutinas actuales"
+                    : "Mover a rutinas anteriores"
+                }
+                onClick={(e) => {
+                  closeMenu(e);
+                  void run(async () => {
+                    await persist("routine", {
+                      ...r,
+                      archived: !r.archived,
+                    });
+                    setToast(
+                      r.archived
+                        ? "Rutina movida a tus rutinas actuales."
+                        : "Rutina movida a Rutinas anteriores.",
+                    );
+                  });
+                }}
+              >
+                {r.archived ? (
+                  <ArchiveRestore size={16} />
+                ) : (
+                  <Archive size={16} />
+                )}
+                {r.archived ? "Volver a actuales" : "Mover a anteriores"}
+              </Button>
+              <Button
+                variant="ghost"
+                className="menu-item"
+                aria-label={"Eliminar " + r.name}
+                onClick={(e) => {
+                  closeMenu(e);
+                  setDeleting({
+                    kind: "routine",
+                    data: r,
+                    name: r.name,
+                  });
+                }}
+              >
+                <Trash2 size={16} />
+                Eliminar
+              </Button>
+            </div>
+          </details>
         </div>
         <h2>{r.name}</h2>
         <p className="muted">{r.items.length} ejercicios y bloques</p>
@@ -560,7 +602,10 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
       finished = completed.find((s) => s.planId === p.id),
       inProgress = active.find((s) => s.planId === p.id);
     return (
-      <article key={p.id} className="panel plan-card">
+      <article
+        key={p.id}
+        className={"panel plan-card cat-" + (routine?.category ?? p.category)}
+      >
         <div className="section-heading">
           <Badge category={routine?.category ?? p.category} />
           <span className="muted text-small">
@@ -706,6 +751,20 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
             <span>Mi entrenamiento</span>
           </div>
           <button
+            className={"sync-pill " + syncTone}
+            onClick={() => setSettings(true)}
+            title={status}
+          >
+            {owner === LOCAL_OWNER ? (
+              <CloudOff size={14} />
+            ) : !online ? (
+              <WifiOff size={14} />
+            ) : (
+              <Cloud size={14} />
+            )}
+            <span>{status}</span>
+          </button>
+          <button
             className="avatar"
             aria-label="Cuenta y ajustes"
             onClick={() => setSettings(true)}
@@ -713,36 +772,28 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
             {user?.email?.[0]?.toUpperCase() ?? "N"}
           </button>
         </header>
-        <div className="connection">
-          <button onClick={() => setSettings(true)}>
-            {owner === LOCAL_OWNER ? (
-              <CloudOff size={14} />
-            ) : !online ? (
-              <WifiOff size={14} />
-            ) : (
-              <Cloud size={14} />
-            )}{" "}
-            {status}
-          </button>
-          {updateReady && (
-            <button
-              onClick={() => {
-                if (active.length) {
-                  setToast("Finalizá tu sesión antes de actualizar.");
-                  return;
-                }
-                navigator.serviceWorker.addEventListener(
-                  "controllerchange",
-                  () => location.reload(),
-                  { once: true },
-                );
-                updateReady.postMessage({ type: "SKIP_WAITING" });
-              }}
-            >
-              Actualizar app
-            </button>
-          )}
-        </div>
+        {updateReady && (
+          <div className="connection">
+            {updateReady && (
+              <button
+                onClick={() => {
+                  if (active.length) {
+                    setToast("Finalizá tu sesión antes de actualizar.");
+                    return;
+                  }
+                  navigator.serviceWorker.addEventListener(
+                    "controllerchange",
+                    () => location.reload(),
+                    { once: true },
+                  );
+                  updateReady.postMessage({ type: "SKIP_WAITING" });
+                }}
+              >
+                Actualizar app
+              </button>
+            )}
+          </div>
+        )}
         {fatal ? (
           <main>
             <div className="empty">
@@ -807,7 +858,11 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                       }}
                     />
                     {active.length > 0 ? (
-                      <section className="panel featured">
+                      <section
+                        className={
+                          "panel featured hero cat-" + active[0].category
+                        }
+                      >
                         <Badge category={active[0].category} />
                         <h2>{active[0].title}</h2>
                         <p className="muted">
@@ -831,22 +886,58 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                         {todayPlans.map(planCard)}
                       </div>
                     ) : (
-                      <section className="panel featured">
-                        <div className="eyebrow">Tu día, tu ritmo</div>
-                        <h2>¿Qué vas a entrenar?</h2>
-                        <p className="muted">
-                          Elegí una rutina o empezá una clase libre.
-                        </p>
-                        <Button
-                          className="full"
-                          onClick={() => {
-                            setTab("routines");
-                            setLibrary(false);
-                          }}
-                        >
-                          Elegir rutina
-                          <ArrowRight size={18} />
-                        </Button>
+                      <section
+                        className={
+                          "panel featured hero" +
+                          (nextRoutine ? " cat-" + nextRoutine.category : "")
+                        }
+                      >
+                        <div className="hero-top">
+                          <div className="eyebrow">
+                            {nextRoutine ? "Hoy te toca" : "Tu día, tu ritmo"}
+                          </div>
+                          {nextRoutine && (
+                            <Badge category={nextRoutine.category} />
+                          )}
+                        </div>
+                        <h2>{nextRoutine?.name ?? "¿Qué vas a entrenar?"}</h2>
+                        {nextRoutine ? (
+                          <p className="muted">
+                            {routinePreview(nextRoutine)
+                              .slice(0, 3)
+                              .map(
+                                (i) =>
+                                  exercises.find((e) => e.id === i.exerciseId)
+                                    ?.name,
+                              )
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        ) : (
+                          <p className="muted">
+                            Elegí una rutina o empezá una clase libre.
+                          </p>
+                        )}
+                        {nextRoutine ? (
+                          <Button
+                            className="full hero-start"
+                            onClick={() => void start(nextRoutine)}
+                          >
+                            <Play size={18} />
+                            Empezar
+                          </Button>
+                        ) : (
+                          <Button
+                            className="full"
+                            onClick={() => {
+                              setTab("routines");
+                              setLibrary(false);
+                            }}
+                          >
+                            Elegir rutina
+                            <ArrowRight size={18} />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           className="full"
@@ -874,7 +965,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                       {currentRoutines.slice(0, 3).map((r) => (
                         <button
                           key={r.id}
-                          className="shortcut"
+                          className={"shortcut cat-" + r.category}
                           onClick={() => void start(r)}
                         >
                           <Badge category={r.category} />

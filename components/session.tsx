@@ -258,38 +258,10 @@ export function SessionView({
               {item.sets.length} {item.sets.length === 1 ? "serie" : "series"} ·{" "}
               {item.target}
             </p>
-            {readonly ? (
-              <p className="progression-summary">
-                <strong>Variante:</strong>{" "}
-                {item.progression || "Sin variante registrada"}
-              </p>
-            ) : (
-              <ProgressionField
-                value={item.progression ?? ""}
-                suggestions={history
-                  .flatMap((s) => s.items)
-                  .filter((i) => i.exercise.id === item.exercise.id)
-                  .map((i) => i.progression ?? "")}
-                onChange={(progression) => itemUpdate({ ...item, progression })}
-              />
-            )}
-            {!readonly && !item.skipped && (
-              <p className="result-help">
-                Cargá las reps o el tiempo y tocá ✓ para marcar cada serie
-                realizada. Podés ver tus mejoras en Progreso.
-              </p>
-            )}
             {item.circuit && (
               <p className="circuit-label">
                 {item.circuit} · alterná ejercicios por ronda
               </p>
-            )}
-            {(item.exercise.notes || item.notes) && (
-              <div className="technique">
-                {item.exercise.notes}
-                {item.exercise.notes && item.notes ? " " : ""}
-                {item.notes}
-              </div>
             )}
             {previous && (
               <p className="previous">
@@ -504,6 +476,35 @@ export function SessionView({
                 )}
               </div>
             )}
+            <div className="exercise-extra">
+              {readonly ? (
+                <p className="progression-summary">
+                  <strong>Variante:</strong>{" "}
+                  {item.progression || "Sin variante registrada"}
+                </p>
+              ) : (
+                <ProgressionField
+                  value={item.progression ?? ""}
+                  suggestions={history
+                    .flatMap((s) => s.items)
+                    .filter((i) => i.exercise.id === item.exercise.id)
+                    .map((i) => i.progression ?? "")}
+                  onChange={(progression) =>
+                    itemUpdate({ ...item, progression })
+                  }
+                />
+              )}
+              {(item.exercise.notes || item.notes) && (
+                <details className="technique">
+                  <summary>Técnica y notas</summary>
+                  <p>
+                    {item.exercise.notes}
+                    {item.exercise.notes && item.notes ? " " : ""}
+                    {item.notes}
+                  </p>
+                </details>
+              )}
+            </div>
           </section>
           {!readonly && (
             <>

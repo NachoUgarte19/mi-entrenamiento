@@ -181,12 +181,14 @@ const { chromium, expect } = require("@playwright/test");
     await expect(card("Rutina de prueba")).toBeVisible();
     await page.screenshot({ path: "/tmp/plani-routines.png", fullPage: true });
     // Restore and archive again.
+    await card("Rutina de prueba").locator(".card-menu > summary").click();
     await card("Rutina de prueba")
       .getByRole("button", {
         name: "Volver a rutinas actuales: Rutina de prueba",
       })
       .click();
     await expect(previous).toHaveCount(0);
+    await card("Rutina de prueba").locator(".card-menu > summary").click();
     await card("Rutina de prueba")
       .getByRole("button", {
         name: "Mover a rutinas anteriores: Rutina de prueba",
