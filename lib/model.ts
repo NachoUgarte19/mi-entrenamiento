@@ -36,6 +36,8 @@ export const routineSchema = z.object({
   category: categorySchema,
   items: z.array(itemSchema).min(1).max(100),
   notes: z.string().max(4000),
+  // Archived routines are listed under "Rutinas anteriores".
+  archived: z.boolean().optional(),
 });
 export type Routine = z.infer<typeof routineSchema>;
 export const planSchema = z.object({

@@ -265,13 +265,13 @@ const { chromium, expect } = require("@playwright/test");
       })
       .click();
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "Dominada de prueba, serie 1, Repeticiones",
         exact: true,
       })
       .fill("8");
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "Dominada de prueba, serie 1, Lastre (kg)",
         exact: true,
       })
@@ -296,7 +296,7 @@ const { chromium, expect } = require("@playwright/test");
       .getByRole("button", { name: "Guardar ejercicio", exact: true })
       .click();
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "Plancha en casa, serie 1, Segundos",
         exact: true,
       })
@@ -396,13 +396,13 @@ const { chromium, expect } = require("@playwright/test");
       })
       .click();
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "Dominada de prueba, serie 1, Repeticiones",
         exact: true,
       })
       .fill("12");
     await page
-      .getByRole("spinbutton", {
+      .getByRole("textbox", {
         name: "Dominada de prueba, serie 1, Lastre (kg)",
         exact: true,
       })

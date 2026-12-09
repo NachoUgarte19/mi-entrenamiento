@@ -104,7 +104,7 @@ const base = process.env.TEST_URL || "http://localhost:3000";
       "Cargá el resultado",
     );
     await page
-      .getByRole("spinbutton", { name: "Serie 1, Reps", exact: true })
+      .getByRole("textbox", { name: "Serie 1, Reps", exact: true })
       .fill("10");
     await page
       .getByRole("button", { name: "Completar serie 1", exact: true })
@@ -114,7 +114,7 @@ const base = process.env.TEST_URL || "http://localhost:3000";
       .getByRole("spinbutton", { name: "Serie 1, RIR", exact: true })
       .fill("2");
     await page
-      .getByRole("spinbutton", { name: "Serie 1, RPE", exact: true })
+      .getByRole("textbox", { name: "Serie 1, RPE", exact: true })
       .fill("8");
     await expect(page.locator(".save-state")).toHaveText(
       "Guardado en el dispositivo",
@@ -135,13 +135,13 @@ const base = process.env.TEST_URL || "http://localhost:3000";
       .getByRole("button", { name: "Continuar entrenamiento", exact: true })
       .click();
     await expect(
-      page.getByRole("spinbutton", { name: "Serie 1, Reps", exact: true }),
+      page.getByRole("textbox", { name: "Serie 1, Reps", exact: true }),
     ).toHaveValue("10");
     await expect(
       page.getByRole("button", { name: "Desmarcar serie 1", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
     await page
-      .getByRole("spinbutton", { name: "Serie 2, Reps", exact: true })
+      .getByRole("textbox", { name: "Serie 2, Reps", exact: true })
       .fill("9");
     await page
       .getByRole("button", { name: "Completar serie 2", exact: true })
@@ -187,7 +187,7 @@ const base = process.env.TEST_URL || "http://localhost:3000";
     await nav("Progreso");
     await page.getByRole("button", { name: "Ver sesión", exact: true }).click();
     await expect(
-      page.getByRole("spinbutton", { name: "Serie 2, Reps", exact: true }),
+      page.getByRole("textbox", { name: "Serie 2, Reps", exact: true }),
     ).toHaveValue("9");
     await page.getByRole("button", { name: "Cuenta y ajustes" }).click();
     const download = page.waitForEvent("download");

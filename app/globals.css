@@ -1283,3 +1283,34 @@ body:has([role="dialog"]) .toast { display:none; }
 .catalog-add { display:grid; gap:10px; margin:18px 0; padding:14px; border:1px solid var(--border); border-radius:12px; background:#f1f6f3; }
 .catalog-add .button { width:100%; }
 @media(max-width:600px) { .page-heading:has(.button:not(.button-icon)) { align-items:flex-start; flex-wrap:wrap; } }
+.previous-routines {
+  margin-top: 24px;
+}
+.previous-routines > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--primary);
+}
+.previous-routines > summary::-webkit-details-marker {
+  display: none;
+}
+.previous-routines > summary svg {
+  transition: transform 0.2s;
+  transform: rotate(-90deg);
+}
+.previous-routines[open] > summary svg {
+  transform: none;
+}
+.routine-notes p,
+.session-notes textarea {
+  white-space: pre-line;
+}
+.routine-notes p {
+  margin: 0 0 8px;
+  color: #526661;
+  font-size: 14px;
+}

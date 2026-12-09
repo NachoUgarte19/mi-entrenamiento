@@ -1,4 +1,5 @@
 "use client";
+import { formatDecimal } from "@/lib/decimal";
 import { useState } from "react";
 import {
   type TrainingSession,
@@ -121,9 +122,11 @@ export function ProgressDetails({
                     ? "Mayor lastre"
                     : "Mayor carga"}
                 :{" "}
-                {exercise.load === "assistance"
-                  ? Math.min(...weights)
-                  : Math.max(...weights)}{" "}
+                {formatDecimal(
+                  exercise.load === "assistance"
+                    ? Math.min(...weights)
+                    : Math.max(...weights),
+                )}{" "}
                 kg{exercise.load === "each" ? " por mancuerna" : ""}
               </span>
             )}
@@ -192,7 +195,7 @@ export function ProgressDetails({
                     fill="#0f766e"
                   >
                     <title>
-                      {p.date}: {p.y}
+                      {p.date}: {formatDecimal(p.y)}
                     </title>
                   </circle>
                 ))}
@@ -208,7 +211,7 @@ export function ProgressDetails({
                 <ul>
                   {series.map((p) => (
                     <li key={p.id}>
-                      {p.date}: {p.y}{" "}
+                      {p.date}: {formatDecimal(p.y)}{" "}
                       {selectedMetric === "weight" ? "kg" : unit}
                     </li>
                   ))}

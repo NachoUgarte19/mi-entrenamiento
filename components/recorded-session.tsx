@@ -1,5 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
+import { DecimalInput } from "./decimal-input";
+import { RoutineOptions } from "./routine-options";
 import { Plus, Trash2 } from "lucide-react";
 import {
   completeRecordedSession,
@@ -92,14 +94,11 @@ export function RecordedSessionEditor({
     item: SessionItem,
     id: string,
     field: "value" | "weight" | "rir" | "rpe",
-    value: string,
+    value: number | null,
   ) {
+    if (field === "rpe" && value !== null && value < 1) value = null;
     changeItem(item.id, {
-      sets: item.sets.map((s) =>
-        s.id === id
-          ? { ...s, [field]: value === "" ? null : Number(value) }
-          : s,
-      ),
+      sets: item.sets.map((s) => (s.id === id ? { ...s, [field]: value } : s)),
     });
   }
   function addExercise(exercise: Exercise) {
@@ -187,11 +186,7 @@ export function RecordedSessionEditor({
               >
                 <option value="free">Libre · en casa o por tu cuenta</option>
                 <option value="class">Clase de calistenia</option>
-                {routines.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
+                <RoutineOptions routines={routines} />
               </select>
             </label>
             <label>
@@ -259,7 +254,7 @@ export function RecordedSessionEditor({
                       ) : (
                         <label>
                           {units[item.exercise.unit]}
-                          <input
+                          <DecimalInput
                             aria-label={
                               item.exercise.name +
                               ", serie " +
@@ -267,14 +262,10 @@ export function RecordedSessionEditor({
                               ", " +
                               units[item.exercise.unit]
                             }
-                            type="number"
-                            required
-                            min={0}
                             max={100000}
-                            step="any"
-                            value={set.value ?? ""}
-                            onChange={(e) =>
-                              changeSet(item, set.id, "value", e.target.value)
+                            value={set.value}
+                            onValueChange={(v) =>
+                              changeSet(item, set.id, "value", v)
                             }
                           />
                         </label>
@@ -282,7 +273,7 @@ export function RecordedSessionEditor({
                       {item.exercise.load !== "none" && (
                         <label>
                           {loads[item.exercise.load]}
-                          <input
+                          <DecimalInput
                             aria-label={
                               item.exercise.name +
                               ", serie " +
@@ -290,14 +281,10 @@ export function RecordedSessionEditor({
                               ", " +
                               loads[item.exercise.load]
                             }
-                            type="number"
-                            required
-                            min={0}
                             max={2000}
-                            step="any"
-                            value={set.weight ?? ""}
-                            onChange={(e) =>
-                              changeSet(item, set.id, "weight", e.target.value)
+                            value={set.weight}
+                            onValueChange={(v) =>
+                              changeSet(item, set.id, "weight", v)
                             }
                           />
                         </label>
@@ -327,39 +314,34 @@ export function RecordedSessionEditor({
                       <div className="two-fields">
                         <label>
                           RIR
-                          <input
+                          <DecimalInput
                             aria-label={
                               item.exercise.name +
                               ", serie " +
                               (index + 1) +
                               ", RIR"
                             }
-                            type="number"
-                            min={0}
                             max={20}
-                            step={1}
-                            value={set.rir ?? ""}
-                            onChange={(e) =>
-                              changeSet(item, set.id, "rir", e.target.value)
+                            integer
+                            value={set.rir}
+                            onValueChange={(v) =>
+                              changeSet(item, set.id, "rir", v)
                             }
                           />
                         </label>
                         <label>
                           RPE
-                          <input
+                          <DecimalInput
                             aria-label={
                               item.exercise.name +
                               ", serie " +
                               (index + 1) +
                               ", RPE"
                             }
-                            type="number"
-                            min={1}
                             max={10}
-                            step="any"
-                            value={set.rpe ?? ""}
-                            onChange={(e) =>
-                              changeSet(item, set.id, "rpe", e.target.value)
+                            value={set.rpe}
+                            onValueChange={(v) =>
+                              changeSet(item, set.id, "rpe", v)
                             }
                           />
                         </label>

@@ -13,6 +13,8 @@ import {
 } from "@/lib/model";
 import { previousItem, repeatPrevious } from "@/lib/progress";
 import { Button } from "./ui/button";
+import { DecimalInput } from "./decimal-input";
+import { formatDecimal } from "@/lib/decimal";
 import { Modal } from "./ui/modal";
 import { SearchPicker } from "./search-picker";
 import { ProgressionField } from "./progression-field";
@@ -297,7 +299,7 @@ export function SessionView({
                   .filter((s) => s.done)
                   .map(
                     (s) =>
-                      `${s.value ?? "✓"}${s.weight !== null ? ` (${s.weight} kg)` : ""}${s.rir !== null ? ` · RIR ${s.rir}` : ""}${s.rpe !== null ? ` · RPE ${s.rpe}` : ""}`,
+                      `${s.value === null ? "✓" : formatDecimal(s.value)}${s.weight !== null ? ` (${formatDecimal(s.weight)} kg)` : ""}${s.rir !== null ? ` · RIR ${s.rir}` : ""}${s.rpe !== null ? ` · RPE ${s.rpe}` : ""}`,
                   )
                   .join(" / ")}{" "}
                 {units[item.exercise.unit].toLowerCase()}
@@ -342,54 +344,33 @@ export function SessionView({
                       ) : (
                         <label>
                           {units[item.exercise.unit]}
-                          <input
+                          <DecimalInput
                             aria-label={`Serie ${n + 1}, ${units[item.exercise.unit]}`}
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            max="100000"
-                            step={item.exercise.unit === "reps" ? 1 : "any"}
+                            max={100000}
+                            integer={item.exercise.unit === "reps"}
                             disabled={readonly}
                             placeholder="—"
-                            value={set.value ?? ""}
-                            onChange={(e) => {
-                              if (!e.target.validity.valid) return;
-                              setUpdate(set.id, {
-                                value:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                                done: false,
-                              });
-                            }}
+                            value={set.value}
+                            onValueChange={(value) =>
+                              setUpdate(set.id, { value, done: false })
+                            }
                           />
                         </label>
                       )}
                       {item.exercise.load !== "none" && (
                         <label>
                           {loads[item.exercise.load]}
-                          <input
+                          <DecimalInput
                             aria-label={`Serie ${n + 1}, kilos`}
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            max="2000"
-                            step="any"
+                            max={2000}
                             disabled={readonly}
-                            value={set.weight ?? ""}
+                            value={set.weight}
                             placeholder={
                               item.exercise.load === "added" ? "0" : "—"
                             }
-                            onChange={(e) => {
-                              if (!e.target.validity.valid) return;
-                              setUpdate(set.id, {
-                                weight:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                                done: false,
-                              });
-                            }}
+                            onValueChange={(weight) =>
+                              setUpdate(set.id, { weight, done: false })
+                            }
                           />
                         </label>
                       )}
@@ -400,7 +381,18 @@ export function SessionView({
                         aria-label={`${set.done ? "Desmarcar" : "Completar"} serie ${n + 1}`}
                         aria-pressed={set.done}
                         onClick={() => {
-                          if (!set.done && !canComplete(set, item.exercise)) {
+                          // Sin lastre: el campo vacío de lastre cuenta como 0 kg.
+                          const bodyweight =
+                            !set.done &&
+                            item.exercise.load === "added" &&
+                            set.weight === null;
+                          const checked = bodyweight
+                            ? { ...set, weight: 0 }
+                            : set;
+                          if (
+                            !set.done &&
+                            !canComplete(checked, item.exercise)
+                          ) {
                             setError(
                               item.exercise.load === "none"
                                 ? "Cargá las repeticiones o el tiempo antes de completar la serie."
@@ -414,7 +406,10 @@ export function SessionView({
                             return;
                           }
                           setError("");
-                          setUpdate(set.id, { done: !set.done });
+                          setUpdate(set.id, {
+                            done: !set.done,
+                            ...(bodyweight ? { weight: 0 } : {}),
+                          });
                           if (!set.done && autoRest && item.rest > 0) {
                             setTimerDone(false);
                             setTimerEnd(Date.now() + item.rest * 1000);
@@ -456,25 +451,17 @@ export function SessionView({
                         </label>
                         <label>
                           RPE
-                          <input
+                          <DecimalInput
                             aria-label={`Serie ${n + 1}, RPE`}
-                            type="number"
-                            inputMode="decimal"
-                            min={1}
                             max={10}
-                            step={0.5}
                             disabled={readonly}
-                            value={set.rpe ?? ""}
+                            value={set.rpe}
                             placeholder="—"
-                            onChange={(e) => {
-                              if (e.target.validity.valid)
-                                setUpdate(set.id, {
-                                  rpe:
-                                    e.target.value === ""
-                                      ? null
-                                      : Number(e.target.value),
-                                });
-                            }}
+                            onValueChange={(rpe) =>
+                              setUpdate(set.id, {
+                                rpe: rpe !== null && rpe < 1 ? null : rpe,
+                              })
+                            }
                           />
                         </label>
                       </div>

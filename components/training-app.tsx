@@ -5,6 +5,8 @@ import { HistoryExport } from "./history-export";
 import { missingCalisthenics } from "@/lib/calisthenics-library";
 import { calisthenicsAliases } from "@/lib/calisthenics";
 import { mobilityRoutine } from "@/lib/mobility";
+import { planiRoutineIds } from "@/lib/plani";
+import { RoutineOptions } from "./routine-options";
 import { ProgressDetails } from "./progress-details";
 import { CardioTab } from "./cardio";
 import { type Cardio, cardioActivities, cardioDuration } from "@/lib/model";
@@ -23,6 +25,9 @@ import {
   CircleHelp,
   Cloud,
   CloudOff,
+  Archive,
+  ArchiveRestore,
+  ChevronDown,
   Copy,
   Download,
   Dumbbell,
@@ -57,6 +62,7 @@ import {
 } from "@/lib/model";
 import {
   addMobilityRoutine,
+  addPlaniRoutines,
   addCalisthenicsLibrary,
   needsOnboarding,
   chooseStart,
@@ -166,7 +172,11 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
   const routines = visible
     .filter((r) => r.kind === "routine")
-    .map((r) => r.data as Routine);
+    .map((r) => r.data as Routine)
+    .sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+  const currentRoutines = routines.filter((r) => !r.archived),
+    previousRoutines = routines.filter((r) => r.archived),
+    hasPlani = routines.some((r) => planiRoutineIds.includes(r.id));
   const cardio = visible
     .filter((r) => r.kind === "cardio")
     .map((r) => r.data as Cardio);
@@ -423,6 +433,128 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
       e.name + " " + e.group + " " + e.aliases.join(" "),
     ).includes(normalizeSearch(search)),
   );
+  function routinePreview(r: Routine) {
+    const main = r.items.filter((i) => i.block === "Trabajo principal");
+    if (main.length) return main;
+    // Other routines name their blocks differently; skip warm-ups instead.
+    const work = r.items.filter(
+      (i) => !/entrada en calor|activación|movilidad/i.test(i.block),
+    );
+    return work.length ? work : r.items;
+  }
+  function routineCard(r: Routine) {
+    return (
+      <article className="panel routine-card" key={r.id}>
+        <div className="section-heading">
+          <Badge category={r.category} />
+          <div className="actions">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={"Duplicar " + r.name}
+              onClick={() =>
+                setRoutineEdit({
+                  ...structuredClone(r),
+                  id: uid(),
+                  name: r.name + " · copia",
+                  archived: false,
+                  items: r.items.map((i) => ({
+                    ...i,
+                    id: uid(),
+                  })),
+                })
+              }
+            >
+              <Copy size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={actionBusy}
+              aria-label={
+                (r.archived
+                  ? "Volver a rutinas actuales: "
+                  : "Mover a rutinas anteriores: ") + r.name
+              }
+              title={
+                r.archived
+                  ? "Volver a rutinas actuales"
+                  : "Mover a rutinas anteriores"
+              }
+              onClick={() =>
+                void run(async () => {
+                  await persist("routine", {
+                    ...r,
+                    archived: !r.archived,
+                  });
+                  setToast(
+                    r.archived
+                      ? "Rutina movida a tus rutinas actuales."
+                      : "Rutina movida a Rutinas anteriores.",
+                  );
+                })
+              }
+            >
+              {r.archived ? (
+                <ArchiveRestore size={16} />
+              ) : (
+                <Archive size={16} />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={"Eliminar " + r.name}
+              onClick={() =>
+                setDeleting({
+                  kind: "routine",
+                  data: r,
+                  name: r.name,
+                })
+              }
+            >
+              <Trash2 size={16} />
+            </Button>
+          </div>
+        </div>
+        <h2>{r.name}</h2>
+        <p className="muted">{r.items.length} ejercicios y bloques</p>
+        {r.notes && (
+          <details className="routine-notes">
+            <summary>Notas</summary>
+            <p>{r.notes}</p>
+          </details>
+        )}
+        <div className="routine-preview">
+          {routinePreview(r)
+            .slice(0, 3)
+            .map((i) => (
+              <span key={i.id}>
+                {exercises.find((e) => e.id === i.exerciseId)?.name}
+              </span>
+            ))}
+        </div>
+        <div className="actions">
+          <Button variant="ghost" onClick={() => setRoutineEdit(r)}>
+            <Pencil size={16} />
+            Editar
+          </Button>
+          <Button variant="ghost" onClick={() => planRoutine(r)}>
+            <CalendarPlus size={17} />
+            Agendar
+          </Button>
+        </div>
+        <Button
+          variant="secondary"
+          className="full"
+          onClick={() => void start(r)}
+        >
+          <Play size={16} />
+          Entrenar ahora
+        </Button>
+      </article>
+    );
+  }
   function planCard(p: Plan) {
     const routine = routines.find((r) => r.id === p.routineId),
       finished = completed.find((s) => s.planId === p.id),
@@ -739,7 +871,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                       </Button>
                     </div>
                     <div className="routine-shortcuts">
-                      {routines.slice(0, 3).map((r) => (
+                      {currentRoutines.slice(0, 3).map((r) => (
                         <button
                           key={r.id}
                           className="shortcut"
@@ -812,6 +944,35 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                         <Plus size={20} />
                       </Button>
                     </Header>
+                    {!library && !hasPlani && (
+                      <div className="notice form-grid">
+                        <div>
+                          <h3>
+                            Plani semanal · Muscle up, elbow lever y handstand
+                          </h3>
+                          <p>
+                            Día 1, 2 y 3 con entrada en calor y notas. Tus
+                            rutinas actuales pasan a Rutinas anteriores; no se
+                            borra nada.
+                          </p>
+                        </div>
+                        <Button
+                          disabled={actionBusy}
+                          onClick={() =>
+                            void run(async () => {
+                              await addPlaniRoutines(owner);
+                              setData(await records(owner));
+                              setToast(
+                                "Plani agregada. Las otras rutinas están en Rutinas anteriores.",
+                              );
+                            })
+                          }
+                        >
+                          <Plus size={17} />
+                          Agregar plani semanal
+                        </Button>
+                      </div>
+                    )}
                     {!library &&
                       !routines.some((r) => r.id === mobilityRoutine.id) && (
                         <div className="notice form-grid">
@@ -948,91 +1109,28 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                         )}
                       </>
                     ) : (
-                      <div className="card-grid">
-                        {routines.map((r) => (
-                          <article className="panel routine-card" key={r.id}>
-                            <div className="section-heading">
-                              <Badge category={r.category} />
-                              <div className="actions">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={"Duplicar " + r.name}
-                                  onClick={() =>
-                                    setRoutineEdit({
-                                      ...structuredClone(r),
-                                      id: uid(),
-                                      name: r.name + " · copia",
-                                      items: r.items.map((i) => ({
-                                        ...i,
-                                        id: uid(),
-                                      })),
-                                    })
-                                  }
-                                >
-                                  <Copy size={16} />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={"Eliminar " + r.name}
-                                  onClick={() =>
-                                    setDeleting({
-                                      kind: "routine",
-                                      data: r,
-                                      name: r.name,
-                                    })
-                                  }
-                                >
-                                  <Trash2 size={16} />
-                                </Button>
-                              </div>
+                      <>
+                        <div className="card-grid">
+                          {currentRoutines.map(routineCard)}
+                        </div>
+                        {!currentRoutines.length && (
+                          <p className="muted">
+                            No tenés rutinas actuales. Creá una o recuperá una
+                            de Rutinas anteriores.
+                          </p>
+                        )}
+                        {previousRoutines.length > 0 && (
+                          <details className="previous-routines">
+                            <summary>
+                              <ChevronDown size={18} aria-hidden="true" />
+                              Rutinas anteriores ({previousRoutines.length})
+                            </summary>
+                            <div className="card-grid">
+                              {previousRoutines.map(routineCard)}
                             </div>
-                            <h2>{r.name}</h2>
-                            <p className="muted">
-                              {r.items.length} ejercicios y bloques
-                            </p>
-                            <div className="routine-preview">
-                              {r.items
-                                .filter((i) => i.block === "Trabajo principal")
-                                .slice(0, 3)
-                                .map((i) => (
-                                  <span key={i.id}>
-                                    {
-                                      exercises.find(
-                                        (e) => e.id === i.exerciseId,
-                                      )?.name
-                                    }
-                                  </span>
-                                ))}
-                            </div>
-                            <div className="actions">
-                              <Button
-                                variant="ghost"
-                                onClick={() => setRoutineEdit(r)}
-                              >
-                                <Pencil size={16} />
-                                Editar
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                onClick={() => planRoutine(r)}
-                              >
-                                <CalendarPlus size={17} />
-                                Agendar
-                              </Button>
-                            </div>
-                            <Button
-                              variant="secondary"
-                              className="full"
-                              onClick={() => void start(r)}
-                            >
-                              <Play size={16} />
-                              Entrenar ahora
-                            </Button>
-                          </article>
-                        ))}
-                      </div>
+                          </details>
+                        )}
+                      </>
                     )}
                   </>
                 )}
@@ -1045,7 +1143,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                         onClick={() =>
                           setPlanEdit({
                             date: selectedDate,
-                            routineId: routines[0]?.id ?? "class",
+                            routineId: currentRoutines[0]?.id ?? "class",
                           })
                         }
                       >
@@ -1196,7 +1294,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                           onClick={() =>
                             setPlanEdit({
                               date: selectedDate,
-                              routineId: routines[0]?.id ?? "class",
+                              routineId: currentRoutines[0]?.id ?? "class",
                             })
                           }
                         >
@@ -1443,11 +1541,7 @@ export default function TrainingApp({ initialUser }: { initialUser: User }) {
                   setPlanEdit({ ...planEdit, routineId: e.target.value })
                 }
               >
-                {routines.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
+                <RoutineOptions routines={routines} />
                 <option value="class">
                   Clase de calistenia · sesión libre
                 </option>
