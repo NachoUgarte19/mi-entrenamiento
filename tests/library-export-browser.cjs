@@ -234,7 +234,7 @@ const { chromium, expect } = require("@playwright/test");
     ).toHaveCount(1);
     await page.getByLabel("Buscar ejercicio", { exact: true }).fill("push ups");
     await expect(
-      page.getByRole("heading", { name: "Flexiones de brazos", exact: true }),
+      page.getByRole("heading", { name: "Flexiones", exact: true }),
     ).toBeVisible();
     // The imported library is still available after going online and reloading.
     await context.setOffline(false);

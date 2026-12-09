@@ -1,3 +1,4 @@
+import { isMergedAway, mergeRoutine } from "./merges";
 import type { Exercise, Routine, RoutineItem } from "./model";
 
 const exercise = (
@@ -13,7 +14,7 @@ const exercise = (
   load: "none",
   notes,
 });
-export const mobilityExercises: Exercise[] = [
+const allMobility: Exercise[] = [
   exercise(
     "wrists",
     "Muñecas · flexión, extensión y apoyos progresivos",
@@ -61,7 +62,7 @@ const item = (
   optional: false,
   circuit: "",
 });
-export const mobilityRoutine: Routine = {
+const rawMobilityRoutine: Routine = {
   id: "routine-mobility-15",
   name: "Movilidad y compresiones · 15 min",
   category: "full",
@@ -100,3 +101,6 @@ export const mobilityRoutine: Routine = {
     ),
   ],
 };
+// "L-sit tuck / una pierna" is a variant of L-sit (see merges.ts).
+export const mobilityExercises = allMobility.filter((e) => !isMergedAway(e.id));
+export const mobilityRoutine = mergeRoutine(rawMobilityRoutine);

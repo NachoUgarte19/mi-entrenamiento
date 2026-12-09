@@ -1,4 +1,3 @@
-import { calisthenicsAdditions } from "./calisthenics";
 import type { Exercise, Routine, RoutineItem } from "./model";
 import { seedExercises } from "./seeds";
 
@@ -15,45 +14,12 @@ const ex = (
 
 export const planiNewExercises: Exercise[] = [
   ex(
-    "warmup-wrists",
-    "Muñecas · círculos y apoyos en flexión/extensión",
+    "warmup",
+    "Entrada en calor",
     "Entrada en calor",
     "check",
-  ),
-  ex(
-    "warmup-scapulae",
-    "Escápulas · colgado activo + retracciones",
-    "Entrada en calor",
-    "reps",
-  ),
-  ex(
-    "warmup-shoulders",
-    "Hombros con banda + 1 serie de transición liviana",
-    "Entrada en calor",
-    "check",
-  ),
-  ex(
-    "band-transition",
-    "Transición de muscle up con banda",
-    "Skill · muscle up",
-    "reps",
     "none",
-    "Anotá el grosor de la banda en Variante / progresión. Cada semana, banda más fina.",
-  ),
-  ex(
-    "false-grip-hang",
-    "Colgado con false grip",
-    "Agarre · muscle up",
-    "seconds",
-  ),
-  ex("knees-to-chest", "Knees to chest exagerado", "Core · muscle up", "reps"),
-  ex(
-    "handstand",
-    "Handstand",
-    "Skill · equilibrio",
-    "seconds",
-    "none",
-    "Anotá en Variante / progresión si fue en pared o libre.",
+    "Muñecas: círculos y apoyos en flexión/extensión. Escápulas: colgado activo + retracciones (2 × 10). Hombros con banda + 1 serie de transición liviana.",
   ),
   ex("hammer-curl", "Curl martillo", "Bíceps", "reps", "each"),
   ex("cossack", "Cossack squat", "Piernas", "reps"),
@@ -66,22 +32,16 @@ export const planiNewExercises: Exercise[] = [
   ),
   ex("pullover", "Pull over", "Empuje", "reps", "total"),
   ex("db-row", "Remo con mancuerna", "Tirón", "reps", "each"),
-  ex("plank-protraction", "Plancha con protracción", "Core", "seconds"),
-  ex(
-    "false-grip-pullup",
-    "Dominadas con false grip",
-    "Tirón · muscle up",
-    "reps",
-  ),
   ex("face-pull", "Face pull con banda", "Hombros", "reps"),
 ];
 
 // Existing exercises the plan uses: seeds and calisthenics library.
 const reusedIds = [
-  "calis-high-pullup",
+  "calis-muscleup-bar",
+  "calis-dead-hang",
+  "calis-handstand-free",
   "calis-hanging-leg-raise",
   "calis-elbow-lever",
-  "calis-muscleup-bar",
   "calis-l-sit",
   "dips",
   "triceps",
@@ -89,11 +49,10 @@ const reusedIds = [
   "goblet",
   "hollow",
   "pullup",
+  "protraction",
 ];
 export const planiReusedExercises: Exercise[] = reusedIds.map((id) => {
-  const found = [...seedExercises, ...calisthenicsAdditions].find(
-    (e) => e.id === id,
-  );
+  const found = seedExercises.find((e) => e.id === id);
   if (!found) throw Error("Ejercicio de plantilla faltante: " + id);
   return found;
 });
@@ -111,6 +70,7 @@ function builder(day: number) {
     block: string,
     rest = REST,
     notes = "",
+    progression?: string,
   ): RoutineItem => ({
     id: `plani-d${day}-item-${n++}`,
     exerciseId,
@@ -121,14 +81,11 @@ function builder(day: number) {
     notes,
     optional: false,
     circuit: "",
+    ...(progression ? { progression } : {}),
   });
 }
 function warmup(it: ReturnType<typeof builder>) {
-  return [
-    it("plani-warmup-wrists", 1, "Círculos y apoyos", WARMUP, 0),
-    it("plani-warmup-scapulae", 2, "10 reps", WARMUP, 0),
-    it("plani-warmup-shoulders", 1, "Banda + 1 serie liviana", WARMUP, 0),
-  ];
+  return [it("plani-warmup", 1, "8–10 min", WARMUP, 0)];
 }
 const legs = "D – Piernas";
 const core = "E – Core";
@@ -148,6 +105,9 @@ const d2 = builder(2);
 const d3 = builder(3);
 const elbowNote = "Tuck, sin estirar piernas.";
 const explosiveNote = "Cortá la serie cuando baja la velocidad.";
+const transition = "Transición con banda";
+const bandNote = "Anotá el grosor de la banda; cada semana, más fina.";
+const wallNote = "Si fue en pared, cambiá la variante a Pared.";
 
 export const planiRoutines: Routine[] = [
   {
@@ -158,32 +118,66 @@ export const planiRoutines: Routine[] = [
     items: [
       ...warmup(d1),
       d1(
-        "calis-high-pullup",
+        "pullup",
         3,
         "3–5 reps",
         "A – Muscle up",
         EXPLOSIVE_REST,
         "Ancho de hombros. " + explosiveNote,
+        "Altas / explosivas",
       ),
       d1(
-        "plani-band-transition",
+        "calis-muscleup-bar",
         3,
         "5 reps",
         "A – Muscle up",
         EXPLOSIVE_REST,
-        'Pausa 1" arriba.',
+        'Pausa 1" arriba. ' + bandNote,
+        transition,
       ),
-      d1("plani-false-grip-hang", 2, "15–20 seg", "A – Muscle up"),
-      d1("plani-knees-to-chest", 2, "8 reps", "A – Muscle up"),
-      d1("plani-handstand", 3, "20–30 seg", "B – Skill"),
-      d1("dips", 2, "8 reps", "C – Complementarios", REST, "Moderados."),
+      d1(
+        "calis-dead-hang",
+        2,
+        "15–20 seg",
+        "A – Muscle up",
+        REST,
+        "",
+        "False grip",
+      ),
+      d1(
+        "calis-hanging-leg-raise",
+        2,
+        "8 reps",
+        "A – Muscle up",
+        REST,
+        "Exagerado.",
+        "Knees to chest",
+      ),
+      d1("calis-handstand-free", 3, "20–30 seg", "B – Skill", REST, wallNote),
+      d1(
+        "dips",
+        2,
+        "8 reps",
+        "C – Complementarios",
+        REST,
+        "Moderados.",
+        "Paralelas",
+      ),
       d1("triceps", 2, "12 reps", "C – Complementarios"),
       d1("plani-hammer-curl", 2, "10–12 reps", "C – Complementarios"),
       d1("bulgarian", 2, "6–8 c/pierna", legs),
       d1("goblet", 2, "8–10 reps", legs, REST, "Tempo lento."),
       d1("plani-cossack", 2, "6 c/lado", legs),
       d1("hollow", 2, "20–30 seg", core),
-      d1("calis-hanging-leg-raise", 2, "10 reps", core),
+      d1(
+        "calis-hanging-leg-raise",
+        2,
+        "10 reps",
+        core,
+        REST,
+        "",
+        "Piernas extendidas",
+      ),
     ],
   },
   {
@@ -194,14 +188,15 @@ export const planiRoutines: Routine[] = [
     items: [
       ...warmup(d2),
       d2("calis-elbow-lever", 4, "8–12 seg", "A – Skills", REST, elbowNote),
-      d2("plani-handstand", 2, "20–30 seg", "A – Skills"),
+      d2("calis-handstand-free", 2, "20–30 seg", "A – Skills", REST, wallNote),
       d2(
-        "plani-band-transition",
+        "calis-muscleup-bar",
         2,
         "5 reps",
         "A – Skills",
         REST,
-        "Banda liviana.",
+        "Banda liviana. " + bandNote,
+        transition,
       ),
       d2(
         "dips",
@@ -210,6 +205,7 @@ export const planiRoutines: Routine[] = [
         "B – Empuje fuerte",
         EXPLOSIVE_REST,
         "Con lastre.",
+        "Paralelas",
       ),
       d2("plani-incline-db-press", 2, "8–10 reps", "B – Empuje fuerte"),
       d2("triceps", 2, "10–12 reps", "B – Empuje fuerte"),
@@ -220,7 +216,7 @@ export const planiRoutines: Routine[] = [
       d2("bulgarian", 2, "10 c/pierna", legs),
       d2("plani-cossack", 2, "8 c/lado", legs),
       d2("hollow", 2, "20–30 seg", core),
-      d2("plani-plank-protraction", 2, "20 seg", core),
+      d2("protraction", 2, "20 seg", core),
     ],
   },
   {
@@ -237,15 +233,26 @@ export const planiRoutines: Routine[] = [
         "A – Muscle up",
         EXPLOSIVE_REST,
         "Completo o con banda. Calidad técnica > cantidad.",
+        "Barra",
       ),
       d3(
-        "plani-false-grip-pullup",
+        "pullup",
         2,
         "5 reps",
         "A – Muscle up",
         EXPLOSIVE_REST,
+        "",
+        "False grip",
       ),
-      d3("plani-band-transition", 2, "5 reps", "A – Muscle up", EXPLOSIVE_REST),
+      d3(
+        "calis-muscleup-bar",
+        2,
+        "5 reps",
+        "A – Muscle up",
+        EXPLOSIVE_REST,
+        bandNote,
+        transition,
+      ),
       d3(
         "pullup",
         2,
@@ -253,9 +260,10 @@ export const planiRoutines: Routine[] = [
         "A – Muscle up",
         EXPLOSIVE_REST,
         "Ancho de hombros.",
+        "Pronas",
       ),
       d3("calis-elbow-lever", 3, "8–12 seg", "B – Skills", REST, elbowNote),
-      d3("plani-handstand", 3, "30 seg", "B – Skills"),
+      d3("calis-handstand-free", 3, "30 seg", "B – Skills", REST, wallNote),
       d3("plani-incline-db-press", 2, "10–12 reps", "C – Complementarios"),
       d3(
         "dips",
@@ -264,6 +272,7 @@ export const planiRoutines: Routine[] = [
         "C – Complementarios",
         REST,
         "1–2 reps en reserva.",
+        "Paralelas",
       ),
       d3("plani-db-row", 2, "10 c/lado", "C – Complementarios"),
       d3("plani-face-pull", 2, "15 reps", "C – Complementarios"),

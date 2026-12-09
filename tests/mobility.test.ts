@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mobilityExercises, mobilityRoutine } from "../lib/mobility";
+import { seedExercises } from "../lib/seeds";
 import { createSession, validatePayload } from "../lib/model";
 import {
   db,
@@ -16,7 +17,7 @@ test("mobility routine follows the reference with correct recording units and re
   validatePayload("routine", mobilityRoutine);
   for (const exercise of mobilityExercises)
     validatePayload("exercise", exercise);
-  const session = createSession(mobilityRoutine, mobilityExercises);
+  const session = createSession(mobilityRoutine, seedExercises);
   assert.equal(session.items.length, 11);
   assert.equal(session.items.flatMap((i) => i.sets).length, 16);
   assert.ok(session.items.every((i) => i.exercise.load === "none"));

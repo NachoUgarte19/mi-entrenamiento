@@ -29,7 +29,7 @@ test("plani routines are valid and every exercise exists", () => {
     validatePayload("routine", r);
     return createSession(r, exercises).items.length;
   });
-  assert.deepEqual(counts, [16, 17, 18]);
+  assert.deepEqual(counts, [14, 15, 16]);
   const ids = planiRoutines.flatMap((r) => r.items.map((i) => i.id));
   assert.equal(new Set(ids).size, ids.length);
 });

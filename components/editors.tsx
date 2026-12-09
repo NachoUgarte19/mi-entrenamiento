@@ -263,6 +263,7 @@ export function RoutineEditor({
                         {exercise?.name ?? "Ejercicio no disponible"}
                       </strong>
                       <small>
+                        {item.progression ? item.progression + " · " : ""}
                         {item.block} · {item.sets} × {item.target}
                       </small>
                     </span>
@@ -285,6 +286,19 @@ export function RoutineEditor({
                         maxLength={100}
                         onChange={(e) =>
                           change(item.id, { block: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Variante
+                      <input
+                        value={item.progression ?? ""}
+                        maxLength={120}
+                        placeholder="Ej. Anillas, con banda, supinas"
+                        onChange={(e) =>
+                          change(item.id, {
+                            progression: e.target.value || undefined,
+                          })
                         }
                       />
                     </label>

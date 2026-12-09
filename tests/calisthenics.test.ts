@@ -33,7 +33,17 @@ test("calisthenics catalog has unique ids and valid units; aliases find skills a
     searchOptions(calisthenicsCatalog, "push ups")[0].id,
     "calis-pushup",
   );
-  assert.equal(searchOptions(calisthenicsCatalog, "chin up")[0].id, "chinup");
+  assert.equal(searchOptions(calisthenicsCatalog, "chin up")[0].id, "pullup");
+  // Variants are not separate exercises.
+  for (const id of ["chinup", "calis-muscleup-rings", "calis-ring-pushup"])
+    assert.equal(
+      calisthenicsCatalog.some((e) => e.id === id),
+      false,
+    );
+  assert.equal(
+    searchOptions(calisthenicsCatalog, "muscle up anillas")[0].id,
+    "calis-muscleup-bar",
+  );
 });
 test("adding only missing exercises is repeatable, scoped by account and preserves deleted and customized entries", async () => {
   const owner = "catalog-owner";
@@ -93,7 +103,11 @@ test("custom English names and punctuation avoid duplicate Spanish catalog entri
     false,
   );
   assert.equal(
-    missing.some((e) => e.id === "calis-ring-pushup"),
+    missing.some((e) => e.id === "calis-ring-row"),
+    false,
+  );
+  assert.equal(
+    missing.some((e) => e.id === "calis-australian"),
     true,
   );
 });
